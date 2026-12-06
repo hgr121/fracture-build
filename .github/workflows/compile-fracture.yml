@@ -4,7 +4,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
         with:
@@ -13,8 +13,6 @@ jobs:
           path: fracture
       - name: deps
         run: sudo apt-get update -qq && sudo apt-get install -y -qq make bc bison flex libssl-dev libelf-dev python3 unzip wget cpio rsync
-      - name: ndk
-        run: cd fracture && wget -q https://dl.google.com/android/repository/android-ndk-r26d-linux-x86_64.zip -O ndk.zip && unzip -q ndk.zip && rm -f ndk.zip
       - name: setup
         run: cd fracture && ./build.sh -p so-51a-58.2.B.0.520 --setup
       - name: build
