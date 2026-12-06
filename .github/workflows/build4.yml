@@ -1,0 +1,49 @@
+name: Compile Fracture v3 (patched)
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: miyoubi/CVE-2023-33107
+          ref: v2.0.7
+          path: fracture
+      - name: deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq make bc bison flex libssl-dev libelf-dev python3 unzip wget curl cpio rsync git
+      - name: patch
+        run: |
+          cd fracture
+          sed -i 's|backslashxx/KernelSU|tiann/KernelSU|g' build.sh
+          sed -i 's|backslashxx/KernelSU|tiann/KernelSU|g' tools/build_kernelsu_lkm.sh
+          grep -n "tiann/KernelSU" build.sh tools/build_kernelsu_lkm.sh
+      - name: ndk
+        run: |
+          cd fracture
+          wget -q --tries=3 --timeout=120 https://dl.google.com/android/repository/android-ndk-r26d-linux.zip -O ndk.zip
+          unzip -q ndk.zip && rm -f ndk.zip
+          ls -d android-ndk-r26d
+      - name: kernel
+        run: |
+          cd fracture
+          git clone --depth=1 https://github.com/miyoubi/stock-kernel_sony_sm8250 kernel_sony_sm8250
+      du -sh kernel_sony_sm8250
+      - name: build
+        run: cd fracture && ./build.sh -p so-51a-58.2.B.0.520 2>&1 | tee ../build.log
+      - name: collect
+      if: always()
+        run: |
+          cd fracture
+          mkdir -p ../out
+          find . -name kgsl_root_su -exec cp {} ../out/ \;
+          find . -name kernelsu.ko -exec cp {} ../out/ \;
+      ls -la ../out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fracture-so51a
+          path: out/*
+          if-no-files-found: warn
